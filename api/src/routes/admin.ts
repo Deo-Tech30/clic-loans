@@ -276,15 +276,20 @@ router.get('/reports', requireAuth(['admin']), async (req: any, res: any) => {
 
     await connection.end();
     
+    const expectedInterest = Number(activeLoans[0].total_expected_interest || 0);
+    const collectedInterest = Number(repayments[0].total_system_revenue || 0);
+    const outstandingInterest = expectedInterest - collectedInterest;
+
     res.json({
       activeLoans: {
         principal: activeLoans[0].total_principal || 0,
-        expectedInterest: activeLoans[0].total_expected_interest || 0
+        expectedInterest: expectedInterest
       },
       repayments: {
         totalCollected: repayments[0].total_collected || 0,
         agentPayout: repayments[0].total_agent_payout || 0,
-        systemRevenue: repayments[0].total_system_revenue || 0
+        systemRevenue: collectedInterest,
+        outstandingInterest: outstandingInterest
       },
       platform: {
         totalUsers: users[0].total_users,
@@ -382,7 +387,9 @@ router.put('/applications/:id/status', requireAuth(['admin']), async (req: any, 
   }
 });
 
-// 17. GET PLATFORM SETTINGS
+// ==========================================
+// 7. SETTINGS
+// ==========================================
 router.get('/settings', requireAuth(['admin']), async (req: any, res: any) => {
   try {
     const connection = await mysql.createConnection(dbConfig);
@@ -392,7 +399,6 @@ router.get('/settings', requireAuth(['admin']), async (req: any, res: any) => {
   } catch (error: any) { res.status(500).json({ error: error.message }); }
 });
 
-// 18. UPDATE PLATFORM SETTINGS
 router.put('/settings', requireAuth(['admin']), async (req: any, res: any) => {
   const { platform_fee_percentage, early_payment_discount, sms_sender_id } = req.body;
   try {
@@ -406,7 +412,9 @@ router.put('/settings', requireAuth(['admin']), async (req: any, res: any) => {
   } catch (error: any) { res.status(500).json({ error: error.message }); }
 });
 
-// 19. GET AUDIT LOGS
+// ==========================================
+// 8. AUDIT LOGS
+// ==========================================
 router.get('/audit-logs', requireAuth(['admin']), async (req: any, res: any) => {
   try {
     const connection = await mysql.createConnection(dbConfig);
@@ -422,7 +430,6 @@ router.get('/audit-logs', requireAuth(['admin']), async (req: any, res: any) => 
   } catch (error: any) { res.status(500).json({ error: error.message }); }
 });
 
-// 20. CREATE AUDIT LOG (Internal Endpoint)
 router.post('/audit-log', requireAuth(['admin', 'agent', 'trader']), async (req: any, res: any) => {
   const { action, details } = req.body;
   try {
@@ -435,18 +442,19 @@ router.post('/audit-log', requireAuth(['admin', 'agent', 'trader']), async (req:
     res.json({ message: 'Logged' });
   } catch (error: any) { res.status(500).json({ error: error.message }); }
 });
-// 21. ADMIN MANUAL OVERRIDE (Force Close or Default a Loan)
+
+// ==========================================
+// 9. ADMIN MANUAL OVERRIDE
+// ==========================================
 router.put('/loans/:id/override', requireAuth(['admin']), async (req: any, res: any) => {
-  const { status } = req.body; // 'fully_paid' or 'defaulted'
+  const { status } = req.body;
   const loanId = req.params.id;
 
   try {
     const connection = await mysql.createConnection(dbConfig);
 
-    // 1. Update the loan status
     await connection.execute('UPDATE loans SET status = ? WHERE id = ?', [status, loanId]);
 
-    // 2. Audit Log
     await connection.execute(
       'INSERT INTO audit_logs (user_id, user_role, action, details) VALUES (?, ?, ?, ?)',
       [req.user.id, req.user.role, 'ADMIN_OVERRIDE', `Admin manually set Loan #${loanId} to ${status}`]

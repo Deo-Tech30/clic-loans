@@ -8,6 +8,7 @@ import AgentRepayments from './agent/Repayments';
 import AgentReminders from './agent/Reminders';
 import AgentRestructure from './agent/Restructure';
 import AgentProfile from './agent/Profile';
+import AgentCapital from './agent/Capital';
 
 interface Market { name: string; location: string; wallet_balance: number; }
 
@@ -45,6 +46,8 @@ export default function AgentDashboard({ onLogout }: { onLogout: () => void }) {
     content = <AgentReminders />;
   } else if (location.pathname === '/agent/restructure') {
     content = <AgentRestructure />;
+    } else if (location.pathname === '/agent/capital') {
+    content = <AgentCapital />;
   } else if (location.pathname === '/agent/profile') {
     content = <AgentProfile />;
   } else {

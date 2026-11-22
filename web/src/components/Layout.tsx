@@ -32,7 +32,8 @@ export default function Layout({ role, children, onLogout }: LayoutProps) {
       { name: 'Repayments', path: '/agent/repayments' },
       { name: 'Reminders', path: '/agent/reminders' },
       { name: 'Restructure', path: '/agent/restructure' },
-      { name: 'My Profile', path: '/agent/profile' } // <-- NEW
+      { name: 'Capital Account', path: '/agent/capital' },
+      { name: 'My Profile', path: '/agent/profile' } 
     ],     
      
     
@@ -41,7 +42,8 @@ export default function Layout({ role, children, onLogout }: LayoutProps) {
       { name: 'My Applications', path: '/trader/applications' },
       { name: 'Repayments', path: '/trader/repayments' },
       { name: 'Transactions', path: '/trader/transactions' },
-      { name: 'Loan Agreement', path: '/trader/receipt' }, // <-- NEW
+         { name: 'Loan Statement', path: '/trader/statement' },
+      { name: 'Loan Agreement', path: '/trader/receipt' }, 
       { name: 'My Profile', path: '/trader/profile' }
     ],  
   };

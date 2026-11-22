@@ -7,6 +7,7 @@ import TraderRepayments from './trader/Repayments';
 import TraderTransactions from './trader/Transactions';
 import TraderProfile from './trader/Profile';
 import TraderLoanReceipt from './trader/LoanReceipt';
+import TraderLoanStatement from './trader/LoanStatement';
 
 interface Market { name: string; location: string; }
 
@@ -32,6 +33,8 @@ export default function TraderDashboard({ onLogout }: { onLogout: () => void }) 
     content = <TraderRepayments />;
   } else if (location.pathname === '/trader/transactions') {
     content = <TraderTransactions />;
+  } else if (location.pathname === '/trader/statement') {
+    content = <TraderLoanStatement />;
   } else if (location.pathname === '/trader/receipt') {
     content = <TraderLoanReceipt />;
   } else if (location.pathname === '/trader/profile') {
@@ -49,6 +52,7 @@ export default function TraderDashboard({ onLogout }: { onLogout: () => void }) 
           {location.pathname === '/trader/applications' ? 'My Applications' : 
            location.pathname === '/trader/repayments' ? 'Repayments' : 
            location.pathname === '/trader/transactions' ? 'Transaction History' : 
+           location.pathname === '/trader/statement' ? 'Loan Statement' :
            location.pathname === '/trader/receipt' ? 'Loan Agreement' :
            location.pathname === '/trader/profile' ? 'My Profile' :
            'Loan Marketplace'}

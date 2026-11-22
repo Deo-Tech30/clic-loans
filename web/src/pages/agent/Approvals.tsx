@@ -6,7 +6,9 @@ export default function AgentApprovals() {
   const token = localStorage.getItem('token');
 
   const fetchApplications = async () => {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/agent/applications`, { headers: { 'Authorization': `Bearer ${token}` } });
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/agent/applications`, { 
+      headers: { 'Authorization': `Bearer ${token}` } 
+    });
     if (res.ok) setApplications(await res.json());
   };
 
@@ -32,6 +34,7 @@ export default function AgentApprovals() {
   return (
     <div style={{ background: 'white', padding: '24px', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
       <h3 style={{ margin: '0 0 20px 0', color: '#111827' }}>Pending Applications</h3>
+      
       {applications.length === 0 ? (
         <p style={{ color: '#6b7280' }}>No pending applications in your market.</p>
       ) : (
@@ -42,6 +45,7 @@ export default function AgentApprovals() {
               <th style={{ padding: '12px 24px' }}>Phone</th>
               <th style={{ padding: '12px 24px' }}>Amount</th>
               <th style={{ padding: '12px 24px' }}>Purpose</th>
+              <th style={{ padding: '12px 24px' }}>Credit Score</th>
               <th style={{ padding: '12px 24px' }}>Action</th>
             </tr>
           </thead>
@@ -52,6 +56,15 @@ export default function AgentApprovals() {
                 <td style={{ padding: '12px 24px', color: '#6b7280' }}>{app.phone}</td>
                 <td style={{ padding: '12px 24px' }}>{app.amount} UGX</td>
                 <td style={{ padding: '12px 24px', color: '#6b7280' }}>{app.purpose}</td>
+                <td style={{ padding: '12px 24px' }}>
+                  <span style={{ 
+                    padding: '4px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 'bold', 
+                    backgroundColor: app.credit_score >= 700 ? '#ecfdf5' : app.credit_score >= 500 ? '#fef3c7' : '#fee2e2',
+                    color: app.credit_score >= 700 ? '#065f46' : app.credit_score >= 500 ? '#92400e' : '#991b1b'
+                  }}>
+                    {app.credit_score}
+                  </span>
+                </td>
                 <td style={{ padding: '12px 24px' }}>
                   <button onClick={() => handleApprove(app.id)} style={{ padding: '8px 16px', background: '#10b981', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>Approve</button>
                 </td>

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 import { requireAuth } from '../middleware/authGuard';
+import { recalculateCreditScore } from '../utils/creditScore';
 
 dotenv.config();
 const router = Router();
@@ -174,6 +175,15 @@ router.post('/repay', requireAuth(['trader']), async (req: any, res: any) => {
       }
 
       await connection.commit();
+
+              // Find the trader ID and recalculate score
+        const [traderRec]: any = await connection.execute(
+          'SELECT t.id FROM traders t JOIN loan_applications la ON t.id = la.trader_id JOIN loans l ON l.application_id = la.id WHERE l.id = ?',
+          [loan.id]
+        );
+        if (traderRec.length > 0) {
+          await recalculateCreditScore(traderRec[0].id);
+        }
       await connection.end();
       res.status(201).json({ 
         message: 'Repayment recorded', 
@@ -307,4 +317,66 @@ router.get('/loan-agreement', requireAuth(['trader']), async (req: any, res: any
   }
 });
 
+// 11. GET LOAN STATEMENT (Running Balance)
+router.get('/loan-statement', requireAuth(['trader']), async (req: any, res: any) => {
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+    
+    // Get the trader's latest loan (active or fully paid)
+    const [loanRec]: any = await connection.execute(`
+      SELECT 
+        l.id as loan_id,
+        l.principal,
+        l.interest_amount,
+        l.total_repayment,
+        l.status,
+        l.due_date,
+        la.purpose,
+        la.applied_at,
+        COALESCE((SELECT SUM(amount_paid) FROM repayments WHERE loan_id = l.id), 0) as total_paid
+      FROM loans l
+      JOIN loan_applications la ON l.application_id = la.id
+      JOIN traders t ON la.trader_id = t.id
+      WHERE t.user_id = ?
+      ORDER BY l.id DESC LIMIT 1
+    `, [req.user.id]);
+    
+    await connection.end();
+    if (loanRec.length === 0) return res.status(404).json({ error: 'No loan found' });
+    
+    const loan = loanRec[0];
+    
+    // Calculate the breakdown
+    const totalPaid = Number(loan.total_paid);
+    const principal = Number(loan.principal);
+    const interest = Number(loan.interest_amount);
+    const totalDue = Number(loan.total_repayment);
+    
+    // How much of the payment goes to principal vs interest (pro-rata)
+    const ratio = totalPaid / totalDue;
+    const principalPaid = principal * ratio;
+    const interestPaid = interest * ratio;
+    
+    const principalRemaining = principal - principalPaid;
+    const interestRemaining = interest - interestPaid;
+    const balance = principalRemaining + interestRemaining;
+    
+    res.json({
+      loan_id: loan.loan_id,
+      status: loan.status,
+      due_date: loan.due_date,
+      purpose: loan.purpose,
+      applied_at: loan.applied_at,
+      principal: principal,
+      interest: interest,
+      total_due: totalDue,
+      total_paid: totalPaid,
+      principal_paid: principalPaid,
+      interest_paid: interestPaid,
+      principal_remaining: principalRemaining,
+      interest_remaining: interestRemaining,
+      balance: balance
+    });
+  } catch (error: any) { res.status(500).json({ error: error.message }); }
+});
 export default router;

@@ -133,12 +133,13 @@ router.delete('/offers/:id', requireAuth(['agent']), async (req: any, res: any) 
   } catch (error: any) { res.status(500).json({ error: error.message }); }
 });
 
-// GET ALL PENDING APPLICATIONS FOR THIS AGENT'S MARKET
+// GET ALL PENDING APPLICATIONS FOR THIS AGENT'S MARKET (WITH CREDIT SCORE)
 router.get('/applications', requireAuth(['agent']), async (req: any, res: any) => {
   try {
     const connection = await mysql.createConnection(dbConfig);
     const [apps]: any = await connection.execute(`
-      SELECT la.id, la.status, la.purpose, u.name as trader_name, u.phone, lo.amount
+      SELECT la.id, la.status, la.purpose, u.name as trader_name, u.phone, lo.amount,
+             COALESCE(t.credit_score, 500) as credit_score
       FROM loan_applications la
       JOIN loan_offers lo ON la.offer_id = lo.id
       JOIN traders t ON la.trader_id = t.id
@@ -189,6 +190,7 @@ router.post('/approve/:appId', requireAuth(['agent']), async (req: any, res: any
     }
   } catch (error: any) { res.status(500).json({ error: error.message }); }
 });
+
 // GET REPAYMENT HISTORY
 router.get('/repayments', requireAuth(['agent']), async (req: any, res: any) => {
   try {
@@ -216,13 +218,11 @@ router.get('/analytics', requireAuth(['agent']), async (req: any, res: any) => {
   try {
     const connection = await mysql.createConnection(dbConfig);
     
-    // Get Agent ID and Wallet
     const [agentRec]: any = await connection.execute('SELECT id, wallet_balance FROM agents WHERE user_id = ?', [req.user.id]);
     if (agentRec.length === 0) { await connection.end(); return res.status(404).json({ error: 'Agent not found' }); }
     const agentId = agentRec[0].id;
     const walletBalance = agentRec[0].wallet_balance;
 
-    // Total Disbursed (Sum of all active loans created by this agent)
     const [disbursed]: any = await connection.execute(`
       SELECT SUM(l.principal) as total_disbursed
       FROM loans l
@@ -231,7 +231,6 @@ router.get('/analytics', requireAuth(['agent']), async (req: any, res: any) => {
       WHERE lo.agent_id = ?
     `, [agentId]);
 
-    // Total Collected (Sum of all repayments on this agent's loans)
     const [collected]: any = await connection.execute(`
       SELECT SUM(r.amount_paid) as total_collected
       FROM repayments r
@@ -241,7 +240,6 @@ router.get('/analytics', requireAuth(['agent']), async (req: any, res: any) => {
       WHERE lo.agent_id = ?
     `, [agentId]);
 
-    // Count of Active vs Completed Loans
     const [loanStats]: any = await connection.execute(`
       SELECT 
         COUNT(CASE WHEN l.status = 'active' THEN 1 END) as active_loans,
@@ -266,12 +264,11 @@ router.get('/analytics', requireAuth(['agent']), async (req: any, res: any) => {
   }
 });
 
-// 11. GET TRADERS CRM (Detailed Directory)
+// 11. GET TRADERS CRM (WITH CREDIT SCORE)
 router.get('/traders-crm', requireAuth(['agent']), async (req: any, res: any) => {
   try {
     const connection = await mysql.createConnection(dbConfig);
     
-    // Get all traders registered by this agent, with their loan stats
     const [traders]: any = await connection.execute(`
       SELECT 
         u.id as trader_user_id,
@@ -280,14 +277,15 @@ router.get('/traders-crm', requireAuth(['agent']), async (req: any, res: any) =>
         u.created_at as joined_date,
         COUNT(DISTINCT l.id) as total_loans_taken,
         COALESCE(SUM(l.principal), 0) as total_borrowed,
-        COUNT(CASE WHEN l.status = 'active' THEN 1 END) as active_loans
+        COUNT(CASE WHEN l.status = 'active' THEN 1 END) as active_loans,
+        COALESCE(t.credit_score, 500) as credit_score
       FROM users u
       JOIN traders t ON u.id = t.user_id
       LEFT JOIN loan_applications la ON t.id = la.trader_id
       LEFT JOIN loans l ON la.id = l.application_id
       JOIN agents a ON t.registered_by_agent_id = a.id
       WHERE a.user_id = ?
-      GROUP BY u.id, u.name, u.phone, u.created_at
+      GROUP BY u.id, u.name, u.phone, u.created_at, t.credit_score
       ORDER BY u.created_at DESC
     `, [req.user.id]);
     
@@ -405,4 +403,57 @@ router.post('/profile', requireAuth(['agent']), async (req: any, res: any) => {
     res.json({ message: 'Profile updated successfully' });
   } catch (error: any) { res.status(500).json({ error: error.message }); }
 });
+
+// 17. GET CAPITAL LEDGER
+router.get('/capital', requireAuth(['agent']), async (req: any, res: any) => {
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+    const [agentRec]: any = await connection.execute('SELECT id FROM agents WHERE user_id = ?', [req.user.id]);
+    if (agentRec.length === 0) { await connection.end(); return res.status(404).json({ error: 'Agent not found' }); }
+    
+    const agentId = agentRec[0].id;
+    const [ledger]: any = await connection.execute(
+      'SELECT * FROM agent_capital WHERE agent_id = ? ORDER BY created_at DESC', 
+      [agentId]
+    );
+    
+    await connection.end();
+    res.json(ledger);
+  } catch (error: any) { res.status(500).json({ error: error.message }); }
+});
+
+// 18. ADD CAPITAL TRANSACTION
+router.post('/capital', requireAuth(['agent']), async (req: any, res: any) => {
+  const { transaction_type, amount, description } = req.body;
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+    const [agentRec]: any = await connection.execute('SELECT id FROM agents WHERE user_id = ?', [req.user.id]);
+    if (agentRec.length === 0) { await connection.end(); return res.status(404).json({ error: 'Agent not found' }); }
+    
+    const agentId = agentRec[0].id;
+    
+    await connection.execute(
+      'INSERT INTO agent_capital (agent_id, transaction_type, amount, description) VALUES (?, ?, ?, ?)',
+      [agentId, transaction_type, amount, description]
+    );
+    
+    await connection.end();
+    res.status(201).json({ message: 'Capital transaction recorded' });
+  } catch (error: any) { res.status(500).json({ error: error.message }); }
+});
+
+// 19. UPDATE LOAN PENALTY RULES
+router.put('/loans/:id/penalty-rules', requireAuth(['agent']), async (req: any, res: any) => {
+  const { grace_period_days, penalty_rate } = req.body;
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+    await connection.execute(
+      'UPDATE loans SET grace_period_days = ?, penalty_rate = ? WHERE id = ?',
+      [grace_period_days, penalty_rate, req.params.id]
+    );
+    await connection.end();
+    res.json({ message: 'Penalty rules updated' });
+  } catch (error: any) { res.status(500).json({ error: error.message }); }
+});
+
 export default router;
