@@ -1,5 +1,4 @@
-import { useState, useEffect, FormEvent } from 'react';
-
+import { useState, useEffect, type FormEvent } from 'react';
 export default function AdminAgents() {
   const [agents, setAgents] = useState<any[]>([]);
   const [markets, setMarkets] = useState<any[]>([]);

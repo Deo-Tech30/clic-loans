@@ -1,10 +1,12 @@
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
+
+
 import { toast } from 'react-toastify';
 
 export default function TraderRepayments() {
   const [activeLoan, setActiveLoan] = useState<any>(null);
   const [repayAmount, setRepayAmount] = useState('');
-  const [repayMsg, setRepayMsg] = useState('');
+  const [repayMsg] = useState('');
   const token = localStorage.getItem('token');
 
   const fetchLoan = async () => {
