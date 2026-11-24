@@ -8,7 +8,16 @@ import traderRoutes from './routes/trader';
 
 dotenv.config();
 const app = express();
-app.use(cors());
+
+// Allow requests from your Vercel frontend and local development
+app.use(cors({
+  origin: [
+    'http://localhost:5173', 
+    'https://clic-loans-qwej.vercel.app' // <-- You can replace this with your actual Vercel URL later
+  ],
+  credentials: true
+}));
+
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
@@ -22,7 +31,7 @@ app.get('/health', (req, res) => {
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
-  console.log(`🚀 Clic-Loans Backend running on http://localhost:${PORT}`);
+  console.log(`🚀 Clic-Loans Backend running on port ${PORT}`);
 });
 
 export default app;
