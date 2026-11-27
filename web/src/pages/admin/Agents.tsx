@@ -10,10 +10,10 @@ export default function AdminAgents() {
   const token = localStorage.getItem('token');
 
   const fetchData = async () => {
-    const resM = await fetch('http://localhost:4000/api/admin/markets');
+    const resM = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/markets`);
     setMarkets(await resM.json());
     
-    const resA = await fetch('http://localhost:4000/api/admin/agents', { headers: { 'Authorization': `Bearer ${token}` }});
+    const resA = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/agents`, { headers: { 'Authorization': `Bearer ${token}` }});
     if (resA.ok) setAgents(await resA.json());
   };
 
@@ -22,7 +22,7 @@ export default function AdminAgents() {
   const handleCreateAgent = async (e: FormEvent) => {
     e.preventDefault();
     setAgentMsg('Saving...');
-    const res = await fetch('http://localhost:4000/api/admin/agents', {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/agents`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({ name: agentName, phone: agentPhone, password: agentPassword, market_id: agentMarketId })

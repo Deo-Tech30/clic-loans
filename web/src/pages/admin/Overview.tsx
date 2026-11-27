@@ -6,7 +6,7 @@ export default function AdminOverview() {
 
   useEffect(() => {
     const fetchStats = async () => {
-      const res = await fetch('http://localhost:4000/api/admin/stats', { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/stats`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) setStats(await res.json());
     };
     fetchStats();

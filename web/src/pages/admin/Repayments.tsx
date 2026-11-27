@@ -6,7 +6,7 @@ export default function AdminRepayments() {
 
   useEffect(() => {
     const fetchRepayments = async () => {
-      const res = await fetch('http://localhost:4000/api/admin/repayments', { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/repayments`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) setRepayments(await res.json());
     };
     fetchRepayments();

@@ -6,7 +6,7 @@ export default function AdminUsers() {
 
   useEffect(() => {
     const fetchUsers = async () => {
-      const res = await fetch('http://localhost:4000/api/admin/users', { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/users`, { headers: { 'Authorization': `Bearer ${token}` } });
       if (res.ok) setUsers(await res.json());
     };
     fetchUsers();

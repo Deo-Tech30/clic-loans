@@ -11,7 +11,7 @@ export default function AgentOffers() {
   const token = localStorage.getItem('token');
 
   const fetchOffers = async () => {
-    const res = await fetch('http://localhost:4000/api/agent/offers', { headers: { 'Authorization': `Bearer ${token}` } });
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/agent/offers`, { headers: { 'Authorization': `Bearer ${token}` } });
     if (res.ok) setOffers(await res.json());
   };
 
@@ -20,7 +20,7 @@ export default function AgentOffers() {
   const handleOfferSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setOfferMsg('Saving...');
-    const url = editingOfferId ? `http://localhost:4000/api/agent/offers/${editingOfferId}` : 'http://localhost:4000/api/agent/offers';
+    const url = editingOfferId ? `http://localhost:4000/api/agent/offers/${editingOfferId}` : `${import.meta.env.VITE_API_URL}/api/agent/offers`;
     const method = editingOfferId ? 'PUT' : 'POST';
 
     const res = await fetch(url, {

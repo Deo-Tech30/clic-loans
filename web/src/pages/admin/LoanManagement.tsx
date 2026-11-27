@@ -7,7 +7,7 @@ export default function AdminLoanManagement() {
   const token = localStorage.getItem('token');
 
   const fetchApps = async () => {
-    const res = await fetch('http://localhost:4000/api/admin/all-applications', { headers: { 'Authorization': `Bearer ${token}` } });
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/all-applications`, { headers: { 'Authorization': `Bearer ${token}` } });
     if (res.ok) setApps(await res.json());
   };
 

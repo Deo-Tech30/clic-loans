@@ -8,10 +8,10 @@ export default function TraderMarketplace() {
   const token = localStorage.getItem('token');
 
   const fetchData = async () => {
-    const resO = await fetch('http://localhost:4000/api/trader/offers', { headers: { 'Authorization': `Bearer ${token}` } });
+    const resO = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/offers`, { headers: { 'Authorization': `Bearer ${token}` } });
     if (resO.ok) setOffers(await resO.json());
 
-    const resA = await fetch('http://localhost:4000/api/trader/applications', { headers: { 'Authorization': `Bearer ${token}` } });
+    const resA = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/applications`, { headers: { 'Authorization': `Bearer ${token}` } });
     if (resA.ok) setApplications(await resA.json());
   };
 
@@ -22,7 +22,7 @@ export default function TraderMarketplace() {
     
     const toastId = toast.loading("Submitting application...");
     
-    const res = await fetch('http://localhost:4000/api/trader/apply', {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/apply`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({ offer_id: offerId, purpose: purpose })
