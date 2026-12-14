@@ -23,7 +23,10 @@ export default function TraderLoanReceipt() {
   };
 
   const handleSign = async () => {
-    if (!signature.trim()) return toast.error("Please type your full name to sign");
+    if (!signature.trim()) {
+      toast.error("Please type your full name to sign");
+      return;
+    }
     
     setIsSigning(true);
     const toastId = toast.loading("Signing agreement...");
@@ -36,7 +39,6 @@ export default function TraderLoanReceipt() {
 
     if (res.ok) {
       toast.update(toastId, { render: "Agreement Signed Successfully!", type: "success", isLoading: false, autoClose: 3000 });
-      // Update local state instantly so the UI changes without a page reload
       setLoan({ ...loan, is_signed: true, signed_at: new Date().toISOString(), signature_data: signature });
     } else {
       const err = await res.json();

@@ -106,7 +106,7 @@ router.post('/register-trader', async (req, res) => {
     if (existing.length > 0) {
       await connection.end();
       return res.status(400).json({ error: 'Phone number already registered' });
-    }
+    }  
 
     // Hash password
     const bcrypt = require('bcrypt');
