@@ -18,6 +18,11 @@ export default function AgentGroups() {
     if (resT.ok) setTraders(await resT.json());
   };
 
+  const fetchMembers = async (groupId: number) => {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/agent/groups/${groupId}/members`, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (res.ok) setMembers(await res.json());
+  };
+
   useEffect(() => { fetchData(); }, []);
 
   const handleCreateGroup = async (e: FormEvent) => {
@@ -50,12 +55,10 @@ export default function AgentGroups() {
       toast.success("Trader added to group");
       setSelectedTrader('');
       fetchMembers(selectedGroup.id);
+    } else {
+      const err = await res.json();
+      toast.error(err.error || "Failed to add member");
     }
-  };
-
-  const fetchMembers = async (groupId: number) => {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/agent/groups/${groupId}/members`, { headers: { 'Authorization': `Bearer ${token}` } });
-    if (res.ok) setMembers(await res.json());
   };
 
   const openGroup = (group: any) => {

@@ -27,10 +27,10 @@ export default function TraderLoanReceipt() {
       toast.error("Please type your full name to sign");
       return;
     }
-    
+
     setIsSigning(true);
     const toastId = toast.loading("Signing agreement...");
-    
+
     const res = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/sign-agreement`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
