@@ -3,15 +3,15 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+const isLocal = process.env.DB_HOST === '127.0.0.1' || process.env.DB_HOST === 'localhost';
+
 const dbConfig = {
   host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT) || 4000,
+  port: Number(process.env.DB_PORT) || (isLocal ? 3306 : 4000),
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  ssl: {
-    rejectUnauthorized: true // This is required for TiDB Cloud
-  }
+  ...(isLocal ? {} : { ssl: { rejectUnauthorized: true } })
 };
 export async function calculatePenalty(loanId: number) {
   const connection = await mysql.createConnection(dbConfig);

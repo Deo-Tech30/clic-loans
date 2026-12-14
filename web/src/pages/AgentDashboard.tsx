@@ -7,6 +7,7 @@ import AgentApprovals from './agent/Approvals';
 import AgentRepayments from './agent/Repayments';
 import AgentReminders from './agent/Reminders';
 import AgentRestructure from './agent/Restructure';
+import AgentGroups from './agent/Groups';
 import AgentProfile from './agent/Profile';
 import AgentCapital from './agent/Capital';
 
@@ -48,6 +49,8 @@ export default function AgentDashboard({ onLogout }: { onLogout: () => void }) {
     content = <AgentRestructure />;
     } else if (location.pathname === '/agent/capital') {
     content = <AgentCapital />;
+     } else if (location.pathname === '/agent/groups') {
+    content = <AgentGroups />;
   } else if (location.pathname === '/agent/profile') {
     content = <AgentProfile />;
   } else {

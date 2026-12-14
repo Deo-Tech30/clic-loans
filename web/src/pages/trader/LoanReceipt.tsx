@@ -1,21 +1,48 @@
 import { useState, useEffect } from 'react';
+import { toast } from 'react-toastify';
 
 export default function TraderLoanReceipt() {
   const [loan, setLoan] = useState<any>(null);
+  const [signature, setSignature] = useState('');
+  const [isSigning, setIsSigning] = useState(false);
   const token = localStorage.getItem('token');
 
+  const fetchLoan = async () => {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/loan-agreement`, { 
+      headers: { 'Authorization': `Bearer ${token}` } 
+    });
+    if (res.ok) setLoan(await res.json());
+  };
+
   useEffect(() => {
-    const fetchLoan = async () => {
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/loan-agreement`, { 
-        headers: { 'Authorization': `Bearer ${token}` } 
-      });
-      if (res.ok) setLoan(await res.json());
-    };
     fetchLoan();
   }, [token]);
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleSign = async () => {
+    if (!signature.trim()) return toast.error("Please type your full name to sign");
+    
+    setIsSigning(true);
+    const toastId = toast.loading("Signing agreement...");
+    
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/sign-agreement`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ loan_id: loan.loan_id, signature_data: signature })
+    });
+
+    if (res.ok) {
+      toast.update(toastId, { render: "Agreement Signed Successfully!", type: "success", isLoading: false, autoClose: 3000 });
+      // Update local state instantly so the UI changes without a page reload
+      setLoan({ ...loan, is_signed: true, signed_at: new Date().toISOString(), signature_data: signature });
+    } else {
+      const err = await res.json();
+      toast.update(toastId, { render: err.error, type: "error", isLoading: false, autoClose: 3000 });
+    }
+    setIsSigning(false);
   };
 
   if (!loan) {
@@ -105,11 +132,39 @@ export default function TraderLoanReceipt() {
           <span style={{ fontSize: '24px', fontWeight: '900', color: '#10b981' }}>{loan.total_repayment} UGX</span>
         </div>
 
-        {/* FOOTER */}
-        <div style={{ marginTop: '40px', textAlign: 'center', color: '#9ca3af', fontSize: '12px' }}>
-          <p>This is a system-generated document. No signature is required.</p>
-          <p>For inquiries, contact support@clic-loans.com</p>
+        {/* DIGITAL SIGNATURE SECTION */}
+        <div style={{ marginTop: '40px', borderTop: '1px solid #e5e7eb', paddingTop: '20px' }}>
+          {loan.is_signed ? (
+            <div style={{ background: '#ecfdf5', border: '2px dashed #10b981', padding: '20px', borderRadius: '8px', textAlign: 'center' }}>
+              <h4 style={{ color: '#065f46', margin: '0 0 10px 0' }}>✅ DIGITALLY SIGNED & BINDING</h4>
+              <p style={{ fontSize: '22px', fontFamily: 'cursive', color: '#111827', margin: '0 0 10px 0' }}>{loan.signature_data}</p>
+              <p style={{ fontSize: '12px', color: '#6b7280', margin: 0 }}>Signed on: {new Date(loan.signed_at).toLocaleString()}</p>
+            </div>
+          ) : (
+            <div style={{ background: '#fffbeb', border: '1px solid #f59e0b', padding: '20px', borderRadius: '8px' }}>
+              <h4 style={{ color: '#92400e', margin: '0 0 10px 0' }}>⚠️ Agreement Not Signed</h4>
+              <p style={{ fontSize: '13px', color: '#78350f', marginBottom: '15px' }}>By typing your name below, you agree to the loan terms stated above.</p>
+              
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <input 
+                  type="text" 
+                  placeholder="Type your full name here..." 
+                  value={signature}
+                  onChange={(e) => setSignature(e.target.value)}
+                  style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+                />
+                <button 
+                  onClick={handleSign}
+                  disabled={isSigning}
+                  style={{ padding: '10px 20px', background: '#f59e0b', color: 'white', border: 'none', borderRadius: '6px', fontWeight: 'bold', cursor: isSigning ? 'not-allowed' : 'pointer' }}
+                >
+                  {isSigning ? 'Signing...' : 'Sign Agreement'}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
+
       </div>
 
       {/* PRINT CSS */}

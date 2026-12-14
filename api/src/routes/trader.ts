@@ -7,15 +7,15 @@ import { recalculateCreditScore } from '../utils/creditScore';
 dotenv.config();
 const router = Router();
 
+const isLocal = process.env.DB_HOST === '127.0.0.1' || process.env.DB_HOST === 'localhost';
+
 const dbConfig = {
   host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT) || 4000,
+  port: Number(process.env.DB_PORT) || (isLocal ? 3306 : 4000),
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
-  ssl: {
-    rejectUnauthorized: true // This is required for TiDB Cloud
-  }
+  ...(isLocal ? {} : { ssl: { rejectUnauthorized: true } })
 };
 
 // 1. GET TRADER'S MARKET
@@ -296,6 +296,9 @@ router.get('/loan-agreement', requireAuth(['trader']), async (req: any, res: any
         l.interest_amount,
         l.total_repayment,
         l.due_date,
+         l.is_signed,       
+        l.signed_at,          
+        l.signature_data,
         la.purpose,
         la.applied_at,
         u.name as trader_name,
@@ -382,5 +385,37 @@ router.get('/loan-statement', requireAuth(['trader']), async (req: any, res: any
       balance: balance
     });
   } catch (error: any) { res.status(500).json({ error: error.message }); }
+});
+
+// 12. SIGN LOAN AGREEMENT
+router.post('/sign-agreement', requireAuth(['trader']), async (req: any, res: any) => {
+  const { loan_id, signature_data } = req.body;
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+    
+    // Verify this loan belongs to this trader
+    const [verify]: any = await connection.execute(`
+      SELECT l.id FROM loans l
+      JOIN loan_applications la ON l.application_id = la.id
+      JOIN traders t ON la.trader_id = t.id
+      WHERE l.id = ? AND t.user_id = ?
+    `, [loan_id, req.user.id]);
+
+    if (verify.length === 0) {
+      await connection.end();
+      return res.status(403).json({ error: 'Unauthorized or loan not found' });
+    }
+
+    await connection.execute(`
+      UPDATE loans 
+      SET is_signed = TRUE, signed_at = CURRENT_TIMESTAMP, signature_data = ? 
+      WHERE id = ?
+    `, [signature_data, loan_id]);
+
+    await connection.end();
+    res.json({ message: 'Agreement signed successfully' });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
 });
 export default router;

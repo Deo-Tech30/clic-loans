@@ -94,10 +94,20 @@ export default function TraderLoanStatement() {
               <td style={{ padding: '16px 24px' }}>Interest Remaining</td>
               <td style={{ padding: '16px 24px', fontWeight: '600', color: '#ef4444' }}>{statement.interest_remaining.toFixed(0)} UGX</td>
             </tr>
+            {statement.penalty_accrued > 0 && (
+              <tr style={{ backgroundColor: '#fef2f2', borderBottom: '1px solid #e5e7eb' }}>
+                <td style={{ padding: '16px 24px', fontWeight: 'bold', color: '#991b1b' }}>Penalty Accrued (Late)</td>
+                <td style={{ padding: '16px 24px', fontWeight: 'bold', color: '#991b1b' }}>+{statement.penalty_accrued.toFixed(0)} UGX</td>
+              </tr>
+            )}
             <tr style={{ backgroundColor: '#fef2f2' }}>
               <td style={{ padding: '16px 24px', fontWeight: 'bold', color: '#991b1b' }}>Outstanding Balance</td>
-              <td style={{ padding: '16px 24px', fontWeight: 'bold', color: '#991b1b' }}>{statement.balance.toFixed(0)} UGX</td>
+              <td style={{ padding: '16px 24px', fontWeight: 'bold', color: '#991b1b' }}>
+                {/* Add the penalty to the balance */}
+                {(statement.balance + (statement.penalty_accrued || 0)).toFixed(0)} UGX
+              </td>
             </tr>
+            
           </tbody>
         </table>
       </div>

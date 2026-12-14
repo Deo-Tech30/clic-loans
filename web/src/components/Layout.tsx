@@ -33,6 +33,7 @@ export default function Layout({ role, children, onLogout }: LayoutProps) {
       { name: 'Reminders', path: '/agent/reminders' },
       { name: 'Restructure', path: '/agent/restructure' },
       { name: 'Capital Account', path: '/agent/capital' },
+      { name: 'SACCO Groups', path: '/agent/groups' },
       { name: 'My Profile', path: '/agent/profile' } 
     ],     
      

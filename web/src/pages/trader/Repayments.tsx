@@ -1,16 +1,15 @@
 import { useState, useEffect, type FormEvent } from 'react';
-
-
 import { toast } from 'react-toastify';
 
 export default function TraderRepayments() {
   const [activeLoan, setActiveLoan] = useState<any>(null);
   const [repayAmount, setRepayAmount] = useState('');
-  const [repayMsg] = useState('');
   const token = localStorage.getItem('token');
 
   const fetchLoan = async () => {
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/active-loan`, { headers: { 'Authorization': `Bearer ${token}` } });
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/active-loan`, { 
+      headers: { 'Authorization': `Bearer ${token}` } 
+    });
     if (res.ok) setActiveLoan(await res.json());
   };
 
@@ -49,7 +48,8 @@ export default function TraderRepayments() {
     );
   }
 
-  const remaining = activeLoan.total_repayment - activeLoan.total_paid;
+  const penalty = activeLoan.penalty_accrued || 0;
+  const remaining = (activeLoan.total_repayment + penalty) - activeLoan.total_paid;
   const isFullPayment = Number(repayAmount) >= remaining;
 
   return (
@@ -71,6 +71,15 @@ export default function TraderRepayments() {
           <span style={{ color: '#6b7280' }}>Due Date:</span>
           <strong style={{ color: '#ef4444' }}>{new Date(activeLoan.due_date).toLocaleDateString()}</strong>
         </div>
+
+        {/* LATE PENALTY ROW */}
+        {penalty > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0', borderBottom: '1px solid #e5e7eb', backgroundColor: '#fef2f2' }}>
+            <span style={{ color: '#991b1b', fontWeight: 'bold' }}>Late Penalty:</span>
+            <strong style={{ color: '#991b1b' }}>+{penalty} UGX</strong>
+          </div>
+        )}
+
         <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0' }}>
           <span style={{ color: '#6b7280', fontWeight: 'bold' }}>Remaining Balance:</span>
           <strong style={{ color: '#ef4444', fontSize: '20px' }}>{remaining} UGX</strong>
@@ -106,7 +115,6 @@ export default function TraderRepayments() {
             Submit Payment
           </button>
         </form>
-        {repayMsg && <p style={{ marginTop: '16px', color: '#10b981', fontWeight: 'bold' }}>{repayMsg}</p>}
       </div>
 
     </div>
