@@ -34,7 +34,7 @@ export default function AgentTraders() {
         setLongitude(position.coords.longitude);
         toast.update(toastId, { render: "Location captured!", type: "success", isLoading: false, autoClose: 3000 });
       },
-      (error) => {
+      () => {
         toast.update(toastId, { render: "Failed to get location. Allow permissions.", type: "error", isLoading: false, autoClose: 3000 });
       }
     );
