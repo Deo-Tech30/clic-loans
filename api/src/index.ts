@@ -10,14 +10,8 @@ dotenv.config();
 const app = express();
 
 // Allow requests from your Vercel frontend and local development
-app.use(cors({
-  origin: [
-    'http://localhost:5173', 
-    'https://clic-loans-qwej.vercel.app' // <-- You can replace this with your actual Vercel URL later
-  ],
-  credentials: true
-}));
 
+app.use(cors());
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
