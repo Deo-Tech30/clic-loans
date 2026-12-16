@@ -1,4 +1,5 @@
 node_modules/
+init-db.js
 .env
 .env.local
 dist/
@@ -7,4 +8,3 @@ build/
 .vscode/
 .idea/
 .DS_Store
-*.sql.dump
