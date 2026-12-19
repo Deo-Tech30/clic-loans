@@ -1,95 +1,117 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { toast } from 'react-toastify';
 
-export default function TraderMarketplace() {
-  const [offers, setOffers] = useState<any[]>([]);
-  const [applications, setApplications] = useState<any[]>([]);
-  const [purpose, setPurpose] = useState('Stock Inventory');
+interface Market { id: number; name: string; location: string; }
+
+export default function AdminMarkets() {
+  const [markets, setMarkets] = useState<Market[]>([]);
+  const [name, setName] = useState('');
+  const [location, setLocation] = useState('');
+  const [editingId, setEditingId] = useState<number | null>(null);
   const token = localStorage.getItem('token');
 
-  const fetchData = async () => {
-    const resO = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/offers`, { headers: { 'Authorization': `Bearer ${token}` } });
-    if (resO.ok) setOffers(await resO.json());
-
-    const resA = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/applications`, { headers: { 'Authorization': `Bearer ${token}` } });
-    if (resA.ok) setApplications(await resA.json());
+  const fetchMarkets = async () => {
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/markets`);
+    if (res.ok) setMarkets(await res.json());
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchMarkets(); }, []);
 
-  const handleApply = async (offerId: number) => {
-    if (!window.confirm('Apply for this loan?')) return;
-    
-    const toastId = toast.loading("Submitting application...");
-    
-    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/trader/apply`, {
-      method: 'POST',
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const toastId = toast.loading("Saving market...");
+    const url = editingId
+      ? `${import.meta.env.VITE_API_URL}/api/admin/markets/${editingId}`
+      : `${import.meta.env.VITE_API_URL}/api/admin/markets`;
+    const method = editingId ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ offer_id: offerId, purpose: purpose })
+      body: JSON.stringify({ name, location })
     });
 
     if (res.ok) {
-      toast.update(toastId, { render: "Application Submitted!", type: "success", isLoading: false, autoClose: 3000 });
-      fetchData(); 
+      toast.update(toastId, { render: editingId ? 'Market updated!' : 'Market created!', type: 'success', isLoading: false, autoClose: 3000 });
+      setName(''); setLocation(''); setEditingId(null);
+      fetchMarkets();
     } else {
       const err = await res.json();
-      toast.update(toastId, { render: err.error, type: "error", isLoading: false, autoClose: 3000 });
+      toast.update(toastId, { render: err.error || 'Failed to save', type: 'error', isLoading: false, autoClose: 3000 });
     }
   };
 
-  const hasActiveOrPending = applications.some(app => app.status === 'pending' || app.status === 'approved');
+  const handleDelete = async (id: number) => {
+    if (!window.confirm('Delete this market?')) return;
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/markets/${id}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) { toast.success('Market deleted'); fetchMarkets(); }
+    else toast.error('Cannot delete market');
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      
-      <div style={{ background: 'white', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)', padding: '24px' }}>
-        <h3 style={{ margin: '0 0 20px 0', fontSize: '18px', color: '#111827' }}>Available Loan Offers</h3>
-        
-        {hasActiveOrPending ? (
-          <div style={{ padding: '16px', backgroundColor: '#fffbeb', color: '#92400e', borderRadius: '8px', fontWeight: '500' }}>
-            You must repay your current active loan before applying for a new one.
+      <div style={{ background: 'white', padding: '24px', borderRadius: '12px', maxWidth: '500px' }}>
+        <h3 style={{ marginTop: 0 }}>{editingId ? 'Edit Market' : 'Create Market'}</h3>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <input
+            type="text"
+            placeholder="Market Name (e.g. Nakasero)"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            required
+            style={{ padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+          />
+          <input
+            type="text"
+            placeholder="Location (e.g. Kampala)"
+            value={location}
+            onChange={e => setLocation(e.target.value)}
+            required
+            style={{ padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+          />
+          <div>
+            <button type="submit" style={{ padding: '10px 20px', background: '#28a745', color: 'white', border: 'none', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}>
+              {editingId ? 'Update Market' : 'Save Market'}
+            </button>
+            {editingId && (
+              <button type="button" onClick={() => { setEditingId(null); setName(''); setLocation(''); }}
+                style={{ marginLeft: '10px', padding: '10px' }}>Cancel</button>
+            )}
           </div>
-        ) : offers.length === 0 ? (
-          <p style={{ color: '#6b7280' }}>No offers available right now. Please check back later.</p>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
-            {offers.map(o => (
-              <div key={o.id} style={{ border: '1px solid #e5e7eb', borderRadius: '12px', padding: '20px', backgroundColor: '#f9fafb' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                  <span style={{ fontSize: '24px', fontWeight: '700', color: '#111827' }}>{o.amount} <span style={{ fontSize: '14px', color: '#6b7280' }}>UGX</span></span>
-                  <span style={{ backgroundColor: '#e0f2fe', color: '#0369a1', padding: '4px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: '600' }}>{o.agent_name}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '14px' }}>
-                  <span style={{ color: '#6b7280' }}>Duration:</span>
-                  <span style={{ fontWeight: '600', color: '#111827' }}>{o.duration_days} Days</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontSize: '14px' }}>
-                  <span style={{ color: '#6b7280' }}>Interest Rate:</span>
-                  <span style={{ fontWeight: '600', color: '#111827' }}>{o.interest_rate}%</span>
-                </div>
-                
-                {/* PURPOSE DROPDOWN */}
-                <div style={{ marginBottom: '16px' }}>
-                  <label style={{ display: 'block', marginBottom: '4px', fontSize: '12px', color: '#6b7280', fontWeight: '600' }}>Loan Purpose</label>
-                  <select 
-                    value={purpose} 
-                    onChange={(e) => setPurpose(e.target.value)} 
-                    style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #d1d5db', fontSize: '14px' }}
-                  >
-                    <option value="Stock Inventory">Stock Inventory</option>
-                    <option value="Shop Rent">Shop Rent</option>
-                    <option value="Equipment Repair">Equipment Repair</option>
-                    <option value="Emergency Cash">Emergency Cash</option>
-                  </select>
-                </div>
+        </form>
+      </div>
 
-                <button onClick={() => handleApply(o.id)} style={{ width: '100%', padding: '12px', background: '#10b981', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}>
-                  Apply for this Loan
-                </button>
-              </div>
+      <div style={{ background: 'white', padding: '24px', borderRadius: '12px' }}>
+        <h3 style={{ marginTop: 0 }}>Registered Markets ({markets.length})</h3>
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <thead>
+            <tr style={{ background: '#f8f9fa', textAlign: 'left' }}>
+              <th style={{ padding: '10px' }}>Name</th>
+              <th style={{ padding: '10px' }}>Location</th>
+              <th style={{ padding: '10px' }}>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {markets.map(m => (
+              <tr key={m.id} style={{ borderBottom: '1px solid #eee' }}>
+                <td style={{ padding: '10px' }}>{m.name}</td>
+                <td style={{ padding: '10px' }}>{m.location}</td>
+                <td style={{ padding: '10px' }}>
+                  <button onClick={() => { setEditingId(m.id); setName(m.name); setLocation(m.location); }}
+                    style={{ marginRight: '8px', background: '#ffc107', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}>Edit</button>
+                  <button onClick={() => handleDelete(m.id)}
+                    style={{ background: '#dc3545', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}>Delete</button>
+                </td>
+              </tr>
             ))}
-          </div>
-        )}
+            {markets.length === 0 && (
+              <tr><td colSpan={3} style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>No markets yet. Create the first one above.</td></tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
